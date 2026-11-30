@@ -28,7 +28,7 @@ if [[ $action == deploy || $action == deploy-tf ]]; then
 fi
 
 gc() {
-  gcloud --quiet --project "$project" "$@"
+  gcloud --quiet --project "$project" "$@" | tr -d '\r'
 }
 
 service() {
@@ -41,12 +41,24 @@ load_cli_state() {
 }
 
 resource_state() {
-  local resource=$1 format=$2 expected=$3 result
+  local resource=$1 format=$2 expected=$3 result error_file
   shift 3
-  if result=$("$@" "--format=value($format)" 2>&1); then
-    [[ $result == "$expected" ]] || { echo "$resource belongs to another lab run. Check LAB_NAME and the checkout." >&2; return 1; }
+  error_file=$(mktemp) || return 1
+  if result=$("$@" "--format=value($format)" 2>"$error_file"); then
+    cat "$error_file" >&2
+    rm -f "$error_file"
+    if [[ $result != "$expected" ]]; then
+      printf '%s\nexpected=%q\nactual=%q\n' \
+        "$resource" "$expected" "$result" >&2
+      return 1
+    fi
     printf 'present\n'
-  elif [[ $result == "ERROR: (gcloud."*".describe) NOT_FOUND:"* ||
+    return 0
+  fi
+  result=$(cat "$error_file")
+  rm -f "$error_file"
+  result=${result//$'\r'/}
+  if [[ $result == "ERROR: (gcloud."*".describe) NOT_FOUND:"* ||
           $result == "ERROR: (gcloud.run.services.describe) Cannot find service [$name]" ]]; then
     printf 'missing\n'
   else
@@ -189,7 +201,8 @@ verify() {
   local url token
   url=$(service describe "$name" --format='value(status.url)')
   token=$(gc auth print-identity-token)
-  DAY16_SERVICE_URL="$url" DAY16_ID_TOKEN="$token" DAY16_HEALTH_PATH=/ready python3 "$root/app/smoke.py"
+  MSYS2_ENV_CONV_EXCL="${MSYS2_ENV_CONV_EXCL:+$MSYS2_ENV_CONV_EXCL;}DAY16_HEALTH_PATH" \
+    DAY16_SERVICE_URL="$url" DAY16_ID_TOKEN="$token" DAY16_HEALTH_PATH=/ready python3 "$root/app/smoke.py"
 }
 
 case "$action" in

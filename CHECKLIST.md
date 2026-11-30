@@ -5,9 +5,9 @@
 
 ## CP0 · Setup
 
-- [ ] Docker và CLI chạy được. Phiên đăng nhập trỏ tới đúng tài khoản cloud của bạn.
-- [ ] Đã chọn đúng một cloud và một phương thức deploy. Đã ghi tên lab, Region và project nếu dùng Google Cloud.
-- [ ] `app/read_key.py .env --settings` xác nhận đúng provider và model. Key API có sẵn trong `.env` hoặc môi trường shell.
+- [x] Docker và CLI chạy được. Phiên đăng nhập trỏ tới đúng tài khoản cloud của bạn.
+- [x] Đã chọn đúng một cloud và một phương thức deploy. Đã ghi tên lab, Region và project nếu dùng Google Cloud.
+- [x] `app/read_key.py .env --settings` xác nhận đúng provider và model. Key API có sẵn trong `.env` hoặc môi trường shell.
 
 ## CP1 · Deploy
 
